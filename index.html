@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Energie">
+<title>Energie Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1923;
+    --surface: #172231;
+    --surface2: #1e2f40;
+    --border: rgba(255,255,255,0.08);
+    --accent-e: #f5a623;
+    --accent-g: #4ecdc4;
+    --text: #e8edf2;
+    --text-muted: #6b8099;
+    --text-dim: #3d5266;
+    --danger: #e05252;
+    --success: #52c87a;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    overscroll-behavior: none;
+  }
+
+  #app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  nav .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  nav .logo span { color: var(--accent-e); }
+
+  nav .nav-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 3px;
+  }
+  nav .nav-tab {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  nav .nav-tab.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 32px; }
+  .page.active { display: block; }
+
+  /* ── DASHBOARD ── */
+  .period-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .period-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .period-nav { display: flex; gap: 8px; }
+  .period-btn {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .period-btn:hover { color: var(--text); border-color: rgba(255,255,255,0.2); }
+  .period-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* cost hero */
+  .cost-hero {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cost-hero::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,166,35,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .cost-hero-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .cost-hero-amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 42px;
+    font-weight: 300;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .cost-hero-amount .eur { font-size: 24px; color: var(--text-muted); margin-right: 4px; }
+  .cost-hero-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 12px;
+    display: flex;
+    gap: 16px;
+  }
+  .cost-hero-sub span { display: flex; align-items: center; gap: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .dot-e { background: var(--accent-e); }
+  .dot-g { background: var(--accent-g); }
+
+  /* stat cards */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    padding: 16px;
+  }
+  .stat-card-type {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stat-card-type.elec { color: var(--accent-e); }
+  .stat-card-type.gas { color: var(--accent-g); }
+  .stat-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-unit {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .stat-cost {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .stat-cost small { color: var(--text-muted); font-weight: 400; font-size: 11px; }
+
+  /* history list */
+  .section-header {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    margin-top: 8px;
+  }
+  .reading-list { display: flex; flex-direction: column; gap: 8px; }
+  .reading-item {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    position: relative;
+  }
+  .reading-item:hover { border-color: rgba(255,255,255,0.2); }
+  .reading-item-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .reading-item-values { font-size: 13px; color: var(--text); }
+  .reading-item-values span { color: var(--text-muted); }
+  .reading-item-cost {
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: right;
+  }
+  .reading-item-delta {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-align: right;
+    margin-top: 2px;
+  }
+  .reading-del {
+    position: absolute;
+    top: 8px; right: 8px;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+  }
+  .reading-item:hover .reading-del { opacity: 1; }
+  .reading-del:hover { color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
+  .empty-state p { font-size: 13px; line-height: 1.7; }
+  .empty-state button {
+    margin-top: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* ── INVOER ── */
+  .form-section { margin-bottom: 24px; }
+  .form-section-title {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-section-title.elec { color: var(--accent-e); }
+  .form-section-title.gas { color: var(--accent-g); }
+  .form-section-title.neutral { color: var(--text-muted); }
+
+  .input-group { margin-bottom: 12px; }
+  .input-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+    display: block;
+  }
+  .input-field {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    padding: 14px 16px;
+    outline: none;
+    transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .input-field:focus { border-color: rgba(255,255,255,0.3); }
+  .input-field::placeholder { color: var(--text-dim); font-size: 15px; }
+  .input-field.elec:focus { border-color: rgba(245,166,35,0.4); }
+  .input-field.gas:focus { border-color: rgba(78,205,196,0.4); }
+
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .prev-reading {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 5px;
+    font-family: 'DM Mono', monospace;
+  }
+  .prev-reading b { color: var(--text-muted); }
+
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    border: none;
+    background: var(--accent-e);
+    color: #0f1923;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    margin-top: 8px;
+  }
+  .submit-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  .preview-box {
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    padding: 16px;
+    margin-top: 16px;
+    display: none;
+  }
+  .preview-box.visible { display: block; }
+  .preview-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  .preview-row:not(:last-child) { border-bottom: 1px solid var(--border); }
+  .preview-row .key { color: var(--text-muted); }
+  .preview-row .val { font-family: 'DM Mono', monospace; font-weight: 500; }
+  .preview-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.15);
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .preview-total .val {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent-e);
+    font-size: 20px;
+  }
+
+  /* ── INSTELLINGEN ── */
+  .settings-group {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .settings-group-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 14px 16px 6px;
+  }
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .settings-row:first-of-type { border-top: none; }
+  .settings-row-label { font-size: 14px; color: var(--text); }
+  .settings-row-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .settings-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    padding: 7px 10px;
+    width: 110px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .settings-input:focus { border-color: rgba(255,255,255,0.3); }
+  .save-btn {
+    width: 100%;
+    padding: 15px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 4px;
+  }
+  .save-btn:hover { background: var(--surface2); }
+  .save-toast {
+    text-align: center;
+    font-size: 12px;
+    color: var(--success);
+    margin-top: 10px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-toast.show { opacity: 1; }
+
+  .danger-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(224,82,82,0.3);
+    background: transparent;
+    color: var(--danger);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.15s;
+  }
+  .danger-btn:hover { background: rgba(224,82,82,0.08); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    border: 1px solid var(--border);
+    padding: 24px 20px 40px;
+    width: 100%;
+    max-width: 430px;
+  }
+  .modal h3 { font-size: 16px; font-weight: 500; margin-bottom: 16px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+  .modal-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    background: var(--surface2);
+    color: var(--text);
+    transition: background 0.15s;
+  }
+  .modal-btn.danger { background: rgba(224,82,82,0.15); color: var(--danger); border-color: rgba(224,82,82,0.3); }
+
+  .budget-bar-wrap { margin-top: 20px; }
+  .budget-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+  .budget-bar-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .budget-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent-e);
+    transition: width 0.5s ease;
+  }
+  .budget-bar-fill.over { background: var(--danger); }
+  .budget-bar-fill.warn { background: #f0a500; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <nav>
+    <div class="logo">⚡ <span>Energie</span>Vision</div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="showPage('invoer')">Invoer</button>
+      <button class="nav-tab" onclick="showPage('instellingen')">⚙</button>
+    </div>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page active">
+    <div class="period-bar">
+      <div class="period-label" id="period-label">Laad...</div>
+      <div class="period-nav">
+        <button class="period-btn" id="btn-prev" onclick="changePeriod(-1)">‹</button>
+        <button class="period-btn" id="btn-next" onclick="changePeriod(1)">›</button>
+      </div>
+    </div>
+
+    <div id="dashboard-content"></div>
+  </div>
+
+  <!-- INVOER -->
+  <div id="page-invoer" class="page">
+    <div class="form-section">
+      <div class="form-section-title neutral">Datum</div>
+      <div class="input-group">
+        <input type="date" class="input-field" id="input-date">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title elec">⚡ Elektriciteit</div>
+      <div class="input-group">
+        <label class="input-label">Meterstand (kWh)</label>
+        <input type="number" step="0.001" class="input-field elec" id="input-elec" placeholder="00000.000" inputmode="decimal">
+        <div class="prev-reading" id="prev-elec"></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-title gas">🔥 Gas</div>
+      <div class="input-group">
+        <label class="input-label">Meterstand (m³)</label>
+        <input type="number" step="0.001" class="input-field gas" id="input-gas" placeholder="00000.000" inputmode="decimal">
+        <div class="prev-reading" id="prev-gas"></div>
+      </div>
+    </div>
+
+    <div class="preview-box" id="preview-box">
+      <div class="preview-row"><span class="key">⚡ Verbruik</span><span class="val" id="pr-elec-kwh">—</span></div>
+      <div class="preview-row"><span class="key">⚡ Kostprijs</span><span class="val" id="pr-elec-cost">—</span></div>
+      <div class="preview-row"><span class="key">🔥 Verbruik</span><span class="val" id="pr-gas-m3">—</span></div>
+      <div class="preview-row"><span class="key">🔥 Kostprijs</span><span class="val" id="pr-gas-cost">—</span></div>
+      <div class="preview-total"><span>Totaal periode</span><span class="val" id="pr-total">—</span></div>
+    </div>
+
+    <button class="submit-btn" onclick="saveReading()">Meterstand opslaan</button>
+  </div>
+
+  <!-- INSTELLINGEN -->
+  <div id="page-instellingen" class="page">
+
+    <div class="settings-group">
+      <div class="settings-group-label">⚡ Elektriciteit tarief</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Prijs per kWh</div>
+          <div class="settings-row-sub">Incl. BTW & toeslagen</div>
+        </div>
+        <input type="number" step="0.0001" class="settings-input" id="s-elec-kwh" placeholder="0.0000"> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">€</span>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Vaste kost (maand)</div>
+          <div class="settings-row-sub">Abonnement / nettarieven</div>
+        </div>
+        <input type="number" step="0.01" class="settings-input" id="s-elec-fixed" placeholder="0.00"> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">€</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-label">🔥 Gas tarief</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Prijs per m³</div>
+          <div class="settings-row-sub">Incl. BTW & toeslagen</div>
+        </div>
+        <input type="number" step="0.0001" class="settings-input" id="s-gas-m3" placeholder="0.0000"> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">€</span>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Vaste kost (maand)</div>
+          <div class="settings-row-sub">Abonnement / nettarieven</div>
+        </div>
+        <input type="number" step="0.01" class="settings-input" id="s-gas-fixed" placeholder="0.00"> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">€</span>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-label">Maandbudget (optioneel)</div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Totaalbudget</div>
+          <div class="settings-row-sub">Excl. vaste kosten</div>
+        </div>
+        <input type="number" step="1" class="settings-input" id="s-budget" placeholder="—"> <span style="font-size:12px;color:var(--text-muted);margin-left:4px;">€</span>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveSettings()">Tarieven opslaan</button>
+    <div class="save-toast" id="save-toast">✓ Instellingen opgeslagen</div>
+
+    <button class="danger-btn" onclick="confirmReset()">Alle meterstanden wissen</button>
+
+    <div style="margin-top:28px;">
+      <div class="section-header">Tariefopbouw (uit jouw contract)</div>
+      <div class="settings-group">
+        <div class="settings-group-label">⚡ Elektriciteit — Fluvius Antwerpen, analoge meter</div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">EnergyVision energieprijs</span><span style="font-family:'DM Mono',monospace;">13,57 €cent/kWh</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Fluvius nettarief</span><span style="font-family:'DM Mono',monospace;">8,087 €cent/kWh</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">GSC + WKC bijdrage</span><span style="font-family:'DM Mono',monospace;">1,554 €cent/kWh</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Energiebijdrage + accijns</span><span style="font-family:'DM Mono',monospace;">5,237 €cent/kWh</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:13px;font-weight:500;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span>Totaal variabel</span><span style="font-family:'DM Mono',monospace;color:var(--accent-e);">28,45 €cent/kWh</span></div>
+        </div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Fluvius vast (130,92/jaar)</span><span style="font-family:'DM Mono',monospace;">€10,91/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">EnergyVision vaste verg. (75/jaar)</span><span style="font-family:'DM Mono',monospace;">€6,25/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Databeheer (18,92/jaar)</span><span style="font-family:'DM Mono',monospace;">€1,58/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:13px;font-weight:500;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span>Totaal vast</span><span style="font-family:'DM Mono',monospace;color:var(--accent-e);">€18,74/maand</span></div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-label">🔥 Gas — Fluvius Antwerpen, klein verbruik</div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px;">
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">EnergyVision 4,77 ct/kWh × 10,55</span><span style="font-family:'DM Mono',monospace;">50,32 €cent/m³</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Fluvius afname + transport</span><span style="font-family:'DM Mono',monospace;">25,54 €cent/m³</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Energiebijdrage + accijns</span><span style="font-family:'DM Mono',monospace;">10,32 €cent/m³</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:13px;font-weight:500;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span>Totaal variabel</span><span style="font-family:'DM Mono',monospace;color:var(--accent-g);">86,18 €cent/m³</span></div>
+        </div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px;border-top:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Fluvius vast (15,68/jaar)</span><span style="font-family:'DM Mono',monospace;">€1,31/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">EnergyVision vaste verg. (75/jaar)</span><span style="font-family:'DM Mono',monospace;">€6,25/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:12px;"><span style="color:var(--text-muted);">Databeheer (18,92/jaar)</span><span style="font-family:'DM Mono',monospace;">€1,58/mnd</span></div>
+          <div style="display:flex;justify-content:space-between;width:100%;font-size:13px;font-weight:500;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span>Totaal vast</span><span style="font-family:'DM Mono',monospace;color:var(--accent-g);">€9,13/maand</span></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);text-align:center;padding:0 8px 12px;">EnergyVision tariefkaart maart 2026 · Fluvius Antwerpen 2026<br>Pas de tarieven hierboven aan als je contract wijzigt.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Bevestigen</h3>
+    <p id="modal-body" style="font-size:13px;color:var(--text-muted);"></p>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal()">Annuleren</button>
+      <button class="modal-btn danger" id="modal-confirm">Verwijderen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let readings = JSON.parse(localStorage.getItem('ev_readings') || '[]');
+let settings = JSON.parse(localStorage.getItem('ev_settings') || JSON.stringify({
+  elecKwh: 0.28448,   // EnergyVision 13,57 + Fluvius Antw 8,087 + GSC/WKK 1,554 + bijdrage 0,204 + accijns 5,033 €cent/kWh
+  elecFixed: 18.74,   // Fluvius vast 10,91 + EV vaste verg 6,25 + databeheer 1,58 €/maand
+  gasM3: 0.8618,      // Alles incl. nettarieven + accijns + toeslagen per m³ (klein verbruik, 10,55 kWh/m³)
+  gasFixed: 9.13,     // Fluvius vast 1,31 + EV vaste verg 6,25 + databeheer 1,58 €/maand
+  budget: 0
+}));
+let currentPeriodOffset = 0; // 0 = huidige maand, -1 = vorige, etc.
+
+// ── UTILS ──
+function fmt(n, dec=2) { return Number(n).toFixed(dec); }
+function fmtEur(n) { return '€\u202f' + fmt(n, 2); }
+function fmtKwh(n) { return fmt(n, 1) + ' kWh'; }
+function fmtM3(n) { return fmt(n, 1) + ' m³'; }
+
+function getMonthBounds(offset) {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + offset;
+  const start = new Date(y, m, 1);
+  const end = new Date(y, m + 1, 0);
+  return { start, end, label: start.toLocaleDateString('nl-BE', { month: 'long', year: 'numeric' }) };
+}
+
+function readingsInPeriod(start, end) {
+  return readings
+    .filter(r => { const d = new Date(r.date); return d >= start && d <= end; })
+    .sort((a, b) => new Date(a.date) - new Date(b.date));
+}
+
+function calcPeriodStats(rInPeriod, offset) {
+  if (rInPeriod.length === 0) return null;
+
+  // Voor berekening hebben we de laatste stand VOOR deze periode nodig als beginstand
+  const { start } = getMonthBounds(offset);
+  const before = readings
+    .filter(r => new Date(r.date) < start)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const firstInPeriod = rInPeriod[0];
+  const lastInPeriod = rInPeriod[rInPeriod.length - 1];
+  const baseline = before.length > 0 ? before[0] : null;
+
+  // Verbruik: van beginstand (voor periode) naar laatste stand in periode
+  const startElec = baseline ? baseline.elec : firstInPeriod.elec;
+  const startGas = baseline ? baseline.gas : firstInPeriod.gas;
+
+  const deltaElec = lastInPeriod.elec - startElec;
+  const deltaGas = lastInPeriod.gas - startGas;
+
+  // Dagen in periode data
+  const startDate = baseline ? new Date(baseline.date) : new Date(firstInPeriod.date);
+  const endDate = new Date(lastInPeriod.date);
+  const days = Math.max(1, Math.round((endDate - startDate) / 86400000));
+
+  const costElecVar = Math.max(0, deltaElec) * settings.elecKwh;
+  const costGasVar = Math.max(0, deltaGas) * settings.gasM3;
+
+  // Vaste kosten pro-rata (op basis van dagen in maand)
+  const { start: mStart, end: mEnd } = getMonthBounds(offset);
+  const daysInMonth = mEnd.getDate();
+  const daysTracked = Math.min(days, daysInMonth);
+  const fixedFraction = daysTracked / daysInMonth;
+  const costFixed = (settings.elecFixed + settings.gasFixed) * fixedFraction;
+
+  return {
+    deltaElec: Math.max(0, deltaElec),
+    deltaGas: Math.max(0, deltaGas),
+    costElecVar,
+    costGasVar,
+    costFixed,
+    total: costElecVar + costGasVar + costFixed,
+    days,
+    lastElec: lastInPeriod.elec,
+    lastGas: lastInPeriod.gas
+  };
+}
+
+// ── DASHBOARD RENDER ──
+function renderDashboard() {
+  const { start, end, label } = getMonthBounds(currentPeriodOffset);
+  document.getElementById('period-label').textContent = label;
+  document.getElementById('btn-next').disabled = currentPeriodOffset >= 0;
+
+  const rInPeriod = readingsInPeriod(start, end);
+  const stats = calcPeriodStats(rInPeriod, currentPeriodOffset);
+  const el = document.getElementById('dashboard-content');
+
+  if (!stats && readings.length === 0) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="icon">🔌</div>
+      <p>Nog geen meterstanden.<br>Voeg je eerste opname in via <strong>Invoer</strong>.</p>
+      <button onclick="showPage('invoer')">Eerste meterstand →</button>
+    </div>`;
+    return;
+  }
+
+  if (!stats) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="icon">📋</div>
+      <p>Geen meterstanden voor deze periode.</p>
+    </div>`;
+    // toon nog wel recente lezingen
+    renderReadingList(el, []);
+    return;
+  }
+
+  // Budget bar
+  let budgetHtml = '';
+  if (settings.budget > 0) {
+    const pct = Math.min(100, (stats.costElecVar + stats.costGasVar) / settings.budget * 100);
+    const cls = pct > 90 ? 'over' : pct > 70 ? 'warn' : '';
+    budgetHtml = `<div class="budget-bar-wrap">
+      <div class="budget-bar-label">
+        <span>Variabel verbruik</span>
+        <span>${fmtEur(stats.costElecVar + stats.costGasVar)} / ${fmtEur(settings.budget)}</span>
+      </div>
+      <div class="budget-bar-track">
+        <div class="budget-bar-fill ${cls}" style="width:${pct.toFixed(1)}%"></div>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = `
+    <div class="cost-hero">
+      <div class="cost-hero-label">Geschatte totaalkost</div>
+      <div class="cost-hero-amount"><span class="eur">€</span>${fmt(stats.total, 2)}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">incl. ±${fmtEur(stats.costFixed)} vaste kosten</div>
+      ${budgetHtml}
+      <div class="cost-hero-sub">
+        <span><i class="dot dot-e"></i> ${fmtEur(stats.costElecVar)}</span>
+        <span><i class="dot dot-g"></i> ${fmtEur(stats.costGasVar)}</span>
+      </div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-card-type elec"><i class="dot dot-e"></i> Elektriciteit</div>
+        <div class="stat-value">${fmtKwh(stats.deltaElec)}</div>
+        <div class="stat-unit">verbruik</div>
+        <div class="stat-cost">${fmtEur(stats.costElecVar)} <small>(var.)</small></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-type gas"><i class="dot dot-g"></i> Gas</div>
+        <div class="stat-value">${fmtM3(stats.deltaGas)}</div>
+        <div class="stat-unit">verbruik</div>
+        <div class="stat-cost">${fmtEur(stats.costGasVar)} <small>(var.)</small></div>
+      </div>
+    </div>
+  `;
+
+  renderReadingList(el, rInPeriod);
+}
+
+function renderReadingList(container, rInPeriod) {
+  const sorted = [...readings].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 15);
+  if (sorted.length === 0) return;
+
+  let listHtml = `<div class="section-header">Laatste meterstanden</div><div class="reading-list">`;
+  sorted.forEach((r, i) => {
+    const prev = readings.slice().sort((a,b) => new Date(a.date)-new Date(b.date))[readings.indexOf(r)-1];
+    const dElec = prev ? (r.elec - prev.elec).toFixed(1) : '—';
+    const dGas = prev ? (r.gas - prev.gas).toFixed(1) : '—';
+    const days = prev ? Math.round((new Date(r.date)-new Date(prev.date))/86400000) : null;
+
+    const costElec = prev ? Math.max(0, r.elec - prev.elec) * settings.elecKwh : 0;
+    const costGas = prev ? Math.max(0, r.gas - prev.gas) * settings.gasM3 : 0;
+    const costStr = prev ? fmtEur(costElec + costGas) : '—';
+    const dayStr = days ? `${days}d · +${dElec} kWh · +${dGas} m³` : 'eerste opname';
+
+    const d = new Date(r.date);
+    const dateStr = d.toLocaleDateString('nl-BE', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    listHtml += `<div class="reading-item">
+      <div>
+        <div class="reading-item-date">${dateStr}</div>
+        <div class="reading-item-values">⚡ ${fmt(r.elec,1)} <span>kWh</span> &nbsp; 🔥 ${fmt(r.gas,1)} <span>m³</span></div>
+      </div>
+      <div>
+        <div class="reading-item-cost">${costStr}</div>
+        <div class="reading-item-delta">${dayStr}</div>
+      </div>
+      <button class="reading-del" onclick="deleteReading('${r.id}')" title="Verwijderen">×</button>
+    </div>`;
+  });
+  listHtml += '</div>';
+  container.insertAdjacentHTML('beforeend', listHtml);
+}
+
+function changePeriod(dir) {
+  currentPeriodOffset += dir;
+  renderDashboard();
+}
+
+// ── INVOER ──
+function setupInvoer() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('input-date').value = today;
+
+  // Toon vorige stand
+  const last = [...readings].sort((a,b) => new Date(b.date)-new Date(a.date))[0];
+  if (last) {
+    document.getElementById('prev-elec').innerHTML = `Vorige: <b>${fmt(last.elec,3)}</b> kWh op ${new Date(last.date).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}`;
+    document.getElementById('prev-gas').innerHTML = `Vorige: <b>${fmt(last.gas,3)}</b> m³ op ${new Date(last.date).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})}`;
+  }
+
+  ['input-elec','input-gas'].forEach(id => {
+    document.getElementById(id).addEventListener('input', updatePreview);
+  });
+}
+
+function updatePreview() {
+  const elec = parseFloat(document.getElementById('input-elec').value);
+  const gas = parseFloat(document.getElementById('input-gas').value);
+  const box = document.getElementById('preview-box');
+
+  const last = [...readings].sort((a,b) => new Date(b.date)-new Date(a.date))[0];
+  if (!last || (isNaN(elec) && isNaN(gas))) { box.classList.remove('visible'); return; }
+
+  const dElec = !isNaN(elec) ? Math.max(0, elec - last.elec) : 0;
+  const dGas = !isNaN(gas) ? Math.max(0, gas - last.gas) : 0;
+  const costE = dElec * settings.elecKwh;
+  const costG = dGas * settings.gasM3;
+
+  document.getElementById('pr-elec-kwh').textContent = fmtKwh(dElec);
+  document.getElementById('pr-elec-cost').textContent = fmtEur(costE);
+  document.getElementById('pr-gas-m3').textContent = fmtM3(dGas);
+  document.getElementById('pr-gas-cost').textContent = fmtEur(costG);
+  document.getElementById('pr-total').textContent = fmtEur(costE + costG);
+  box.classList.add('visible');
+}
+
+function saveReading() {
+  const date = document.getElementById('input-date').value;
+  const elec = parseFloat(document.getElementById('input-elec').value);
+  const gas = parseFloat(document.getElementById('input-gas').value);
+
+  if (!date || isNaN(elec) || isNaN(gas)) {
+    alert('Vul alle velden in.');
+    return;
+  }
+
+  const last = [...readings].sort((a,b) => new Date(b.date)-new Date(a.date))[0];
+  if (last) {
+    if (elec < last.elec) { alert(`Elektriciteitsstand (${elec}) is lager dan vorige opname (${last.elec}).`); return; }
+    if (gas < last.gas) { alert(`Gasstand (${gas}) is lager dan vorige opname (${last.gas}).`); return; }
+  }
+
+  const reading = { id: Date.now().toString(), date, elec, gas };
+  readings.push(reading);
+  localStorage.setItem('ev_readings', JSON.stringify(readings));
+
+  document.getElementById('input-elec').value = '';
+  document.getElementById('input-gas').value = '';
+  document.getElementById('preview-box').classList.remove('visible');
+
+  currentPeriodOffset = 0;
+  showPage('dashboard');
+}
+
+function deleteReading(id) {
+  const r = readings.find(x => x.id === id);
+  if (!r) return;
+  const d = new Date(r.date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long' });
+  openModal(
+    `Opname verwijderen?`,
+    `Meterstand van ${d} wordt permanent verwijderd.`,
+    () => {
+      readings = readings.filter(x => x.id !== id);
+      localStorage.setItem('ev_readings', JSON.stringify(readings));
+      renderDashboard();
+    }
+  );
+}
+
+// ── INSTELLINGEN ──
+function loadSettings() {
+  document.getElementById('s-elec-kwh').value = settings.elecKwh;
+  document.getElementById('s-elec-fixed').value = settings.elecFixed;
+  document.getElementById('s-gas-m3').value = settings.gasM3;
+  document.getElementById('s-gas-fixed').value = settings.gasFixed;
+  document.getElementById('s-budget').value = settings.budget || '';
+}
+
+function saveSettings() {
+  settings = {
+    elecKwh: parseFloat(document.getElementById('s-elec-kwh').value) || 0,
+    elecFixed: parseFloat(document.getElementById('s-elec-fixed').value) || 0,
+    gasM3: parseFloat(document.getElementById('s-gas-m3').value) || 0,
+    gasFixed: parseFloat(document.getElementById('s-gas-fixed').value) || 0,
+    budget: parseFloat(document.getElementById('s-budget').value) || 0,
+  };
+  localStorage.setItem('ev_settings', JSON.stringify(settings));
+  const t = document.getElementById('save-toast');
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+  renderDashboard();
+}
+
+function confirmReset() {
+  openModal(
+    'Alle data wissen?',
+    'Dit verwijdert alle meterstanden permanent. Tarieven blijven bewaard.',
+    () => {
+      readings = [];
+      localStorage.removeItem('ev_readings');
+      renderDashboard();
+    }
+  );
+}
+
+// ── MODAL ──
+let _modalCallback = null;
+function openModal(title, body, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').textContent = body;
+  _modalCallback = cb;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal-confirm').onclick = () => { cb && cb(); closeModal(); };
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+// ── NAVIGATIE ──
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const tabs = ['dashboard','invoer','instellingen'];
+  document.querySelectorAll('.nav-tab')[tabs.indexOf(name)].classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'invoer') setupInvoer();
+  if (name === 'instellingen') loadSettings();
+}
+
+// ── INIT ──
+renderDashboard();
+
+// Service Worker registratie
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
